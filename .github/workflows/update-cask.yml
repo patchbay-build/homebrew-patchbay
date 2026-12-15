@@ -1,0 +1,52 @@
+name: Update cask
+
+# Keeps Casks/patchbay.rb on the latest PUBLISHED Patchbay release. It follows whatever
+# https://github.com/patchbay-build/patchbay-releases/releases/latest/download/latest.json says,
+# so it works the same whether a release is published from the admin panel or from the
+# release-promote workflow, and it follows a "pause" (the panel marks the previous good release
+# latest) back to that release. No token or secret: the release assets are public and the push
+# uses this repo's own GITHUB_TOKEN. This repo is public, so these runs use no private minutes.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-cask
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bump the cask to the latest published release
+        run: |
+          set -euo pipefail
+          base="https://github.com/patchbay-build/patchbay-releases/releases"
+          latest=$(curl -fsSL --retry 3 "$base/latest/download/latest.json" | jq -r .version)
+          if ! [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "latest.json version is not x.y.z; leaving the cask alone" >&2
+            exit 1
+          fi
+          current=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/patchbay.rb)
+          if [ "$latest" = "$current" ]; then
+            echo "cask already at $current"
+            exit 0
+          fi
+          curl -fsSL --retry 3 -o dmg "$base/download/v$latest/Patchbay_${latest}_aarch64.dmg"
+          # A real DMG is megabytes; refuse an error page or an empty file.
+          test "$(wc -c < dmg)" -gt 1000000 || { echo "downloaded DMG is too small" >&2; exit 1; }
+          sha=$(sha256sum dmg | cut -d' ' -f1)
+          sed -i "s/^  version \".*\"$/  version \"$latest\"/; s/^  sha256 \".*\"$/  sha256 \"$sha\"/" Casks/patchbay.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/patchbay.rb
+          git commit -m "patchbay $latest"
+          git push
