@@ -22,16 +22,10 @@ cask "patchbay" do
 
   zap trash: [
     "~/Library/Application Support/build.patchbay.desktop",
-    "~/Library/Application Support/dev.chinjan.patchbay",
     "~/Library/Caches/build.patchbay.desktop",
-    "~/Library/Caches/dev.chinjan.patchbay",
     "~/Library/Logs/build.patchbay.desktop",
-    "~/Library/Logs/dev.chinjan.patchbay",
     "~/Library/Preferences/build.patchbay.desktop.plist",
-    "~/Library/Preferences/dev.chinjan.patchbay.plist",
     "~/Library/Saved Application State/build.patchbay.desktop.savedState",
-    "~/Library/Saved Application State/dev.chinjan.patchbay.savedState",
     "~/Library/WebKit/build.patchbay.desktop",
-    "~/Library/WebKit/dev.chinjan.patchbay",
   ]
 end
